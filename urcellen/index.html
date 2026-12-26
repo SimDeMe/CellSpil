@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Cellespil: Første dråbe</title>
+<meta name="claude:search" content="A Danish 2D game prototype where you start as a very simple early cell in a glowing drop of water and evolve. Drag a finger or use arrow keys to swim, collect nutrients, divide, and escape a hungry amoeba. A tutorial drop and then a much bigger puddle, with missions, in a microscope style.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#04131c;color:#e6f7ff;font-family:system-ui,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#top{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);max-width:460px;margin:auto;background:rgba(6,30,44,.85);border:1px solid #2f6f86;border-radius:14px;padding:10px 14px;pointer-events:none}
+#mission{font-weight:700;font-size:16px}#hjælp{font-size:13px;opacity:.85;margin-top:3px;line-height:1.35}
+#bar{height:7px;border-radius:4px;background:#123647;margin-top:8px;overflow:hidden}#fyld{height:100%;width:0;background:#7df0b0}
+button{font:700 18px system-ui,sans-serif;color:#04131c;background:#7df0b0;border:0;border-radius:40px;padding:15px 34px}
+#kortet{position:fixed;top:auto;right:auto;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:110px;height:110px;pointer-events:none}
+#spring{display:block;margin:12px auto 0;background:none;color:#7df0b0;font-size:14px;padding:6px}
+#atp{font-size:12px;margin-top:7px;display:flex;align-items:center;gap:8px}#atp i{flex:1;height:7px;border-radius:4px;background:#123647;overflow:hidden}#atpfyld{display:block;height:100%;background:#ffd75e}
+#toksin{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 24px);background:#ff9a5c}#toksin:disabled{opacity:.4}
+#logknap{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 100px);font-size:14px;padding:10px 16px;background:#cfeeff}
+#nyt{position:fixed;left:12px;right:12px;max-width:420px;margin:auto;background:#f4fbff;color:#06222f;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.4;pointer-events:none}
+#log{position:fixed;inset:0;background:#06222f;overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top) + 18px) 18px 30px;z-index:3}
+#log>div{max-width:460px;margin:auto}#log h2{font-size:17px;margin:16px 0 4px;color:#7df0b0}#log p{font-size:15px;line-height:1.45}
+#respknap{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 150px);font-size:14px;padding:10px 16px;background:#ffd75e}
+#resp{position:fixed;inset:0;background:#06222f;overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top) + 12px) 14px 24px;z-index:3}
+#resp>div{max-width:440px;margin:auto}#lager{position:sticky;top:0;background:#0a2b3d;border:1px solid #2f6f86;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px;line-height:1.6}
+.trin{border:1px solid #2f6f86;border-radius:14px;padding:10px 12px;margin-top:8px}.trin h2{font-size:16px}.trin small{display:block;opacity:.75;font-size:12px}.trin p{font-size:13px;margin:5px 0 8px;line-height:1.4}
+.trin button,#lukResp{width:100%;font-size:15px;padding:11px}.trin button:disabled{opacity:.35}#svar{min-height:36px;font-size:13px;color:#7df0b0;margin:8px 0;line-height:1.4}
+#baro{display:flex;gap:6px;margin-top:8px}#baro div{flex:1;text-align:center;font-size:11px}
+#baro i{display:flex;align-items:flex-end;height:34px;background:#123647;border-radius:6px;overflow:hidden}#baro b{display:block;width:100%}#baro span{display:block;font-weight:700;font-size:13px;margin-top:2px}
+#evoknap{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 200px);font-size:14px;padding:10px 16px;background:#c9a8ff}
+#evo{position:fixed;inset:0;background:#06222f;overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top) + 14px) 14px 24px;z-index:3}
+#evo>div{max-width:440px;margin:auto}#evo .trin button{width:100%;font-size:15px;padding:11px}#evo button:disabled{opacity:.35}#lukEvo{width:100%}
+#del{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#boks{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,12,18,.55)}
+#kort{max-width:340px;text-align:center;background:#0a2b3d;border:1px solid #2f6f86;border-radius:18px;padding:22px}
+h1{font-size:25px;margin-bottom:10px}#kort p{font-size:15px;line-height:1.45;margin-bottom:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="En dråbe vand set i mikroskop med din bakterie i midten"></canvas>
+<div id="top" aria-live="polite" hidden><div id="mission"></div><div id="hjælp"></div><div id="bar"><div id="fyld"></div></div><div id="baro"></div><div id="miljo" style="font-size:12px;margin-top:5px" hidden></div></div>
+<canvas id="kortet" width="220" height="220" aria-hidden="true" hidden></canvas>
+<div id="nyt" role="status" hidden></div>
+<button id="toksin" hidden>Toksin</button><button id="logknap" hidden>Logbog</button>
+<div id="log" hidden><div><h1>Logbog</h1><div id="opslag"></div><button id="lukLog" style="margin-top:20px">Tilbage til spillet</button></div></div>
+<button id="respknap" hidden>Energi</button>
+<div id="resp" hidden><div><h1>Cellens energi</h1>
+<div id="lager" aria-live="polite"></div><div id="svar" role="status"></div>
+<div class="trin"><h2>1. Glykolyse</h2><small>I cytoplasmaet · kræver ikke ilt</small><p>1 glukose → 2 pyruvat + 2 ATP + 2 NADH</p><button id="r1">Spalt glukose</button></div>
+<div class="trin" id="gbox"><h2>Gæring</h2><small>Uden ilt · i cytoplasmaet</small><p>2 pyruvat + 2 NADH → 2 mælkesyre. Ingen ekstra ATP, men du får NAD⁺ tilbage, så glykolysen kan køre igen.</p><button id="r4">Gær</button><button id="r5" style="margin-top:8px">Glykolyse + gæring på al glukose</button></div>
+<div class="trin"><h2>2. Citronsyrecyklus</h2><small>I cytoplasmaet hos bakterier</small><p>2 pyruvat → 6 CO₂ + 2 ATP + 8 NADH + 2 FADH₂</p><button id="r2">Kør cyklussen</button></div>
+<div class="trin"><h2>3. Elektrontransportkæden</h2><small>I cellemembranen · kræver ilt</small><p>NADH og FADH₂ afleverer elektroner til O₂, der bliver til vand. Her dannes det meste ATP (op til cirka 34).</p><button id="r3">Brug ilten</button></div>
+<p style="font-size:13px;text-align:center;margin:12px 0">I alt med ilt: C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O</p>
+<button id="lukResp">Tilbage til spillet</button></div></div>
+<button id="evoknap" hidden>Udvikling</button>
+<div id="evo" hidden><div><h1>Udvikling</h1><p style="font-size:13px;line-height:1.4;margin:6px 0">I naturen opstår nye egenskaber ved tilfældige mutationer og naturlig selektion over mange generationer. Her vælger du selv.</p>
+<p id="evolager" style="font-weight:700;margin:8px 0"></p><div id="evoliste"></div><button id="lukEvo" style="margin-top:14px">Tilbage til spillet</button></div></div>
+<button id="del" hidden>Del cellen</button>
+<div id="boks"><div id="kort"><h1 id="titel">Første dråbe</h1>
+<p id="tekst">Du er en meget enkel urcelle i en dråbe vand. Læg fingeren på skærmen og træk i den retning, du vil svømme. På computer bruger du piletasterne.</p>
+<button id="start">Dyk ned</button><button id="spring">Spring til bane 2</button></div></div>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),TAU=Math.PI*2;
+const farver={glukose:'#ffd75e',amino:'#66b8ff',nukleotid:'#ff8ac2',ilt:'#e8fbff'};
+const baner=[[
+ {slags:'ring',navn:'Lær at bevæge dig',hjælp:'Du er en meget enkel urcelle. Træk med fingeren, og driv hen til den lysende ring.',mål:1},
+ {slags:'saml',navn:'Få energi',hjælp:'Saml gul glukose. Cellen nedbryder den og får ATP, som driver alt, den laver.',type:'glukose',mål:6},
+ {slags:'saml',navn:'Byg proteiner',hjælp:'Saml blå aminosyrer. De er byggestenene i proteiner, så cellen kan vokse.',type:'amino',mål:6},
+ {slags:'saml',navn:'Kopiér dit DNA',hjælp:'Saml lyserøde nukleotider. Cellen skal have en kopi af sit DNA, før den kan dele sig.',type:'nukleotid',mål:6},
+ {slags:'del',navn:'Del dig',hjælp:'Tryk på «Del cellen». Bakterier formerer sig ved todeling.',mål:1},
+ {slags:'saml',navn:'Udvikl en flagel',hjælp:'Noget stort nærmer sig. Saml aminosyrer til de proteiner, en flagel er bygget af.',type:'amino',mål:5},
+ {slags:'flugt',navn:'Flygt!',hjælp:'En amøbe vil æde jer. Svøm til den grønne zone.',mål:1}],[
+ {slags:'steder',navn:'Udforsk pytten',hjælp:'Dråben er løbet ud i en vandpyt. Find de tre lysende steder. Kortet nederst viser vej.',mål:3},
+ {slags:'glyk',navn:'Lav energi',hjælp:'Der er ingen ilt i vandet, og din celle kan kun glykolyse. Tryk på «Energi», spalt glukose, og gær bagefter.',mål:1},
+ {slags:'saml',navn:'Byg et toksin',hjælp:'Saml aminosyrer. Dit DNA har opskriften på et giftigt protein, og ribosomerne bygger det.',type:'amino',mål:5},
+ {slags:'miljø',navn:'Mærk miljøet',hjælp:'Pytten er ikke ens overalt. Opsøg fire forskellige områder, og mærk, hvad de gør ved cellen. Hold øje med din ATP.',mål:4},
+ {slags:'saml',navn:'Udvikl respiration',hjælp:'Algerne er begyndt at lave fotosyntese, så nu er der ilt i vandet. Over mange generationer opstår nye gener, der kan bruge den. Saml nukleotider.',type:'nukleotid',mål:6},
+ {slags:'resp',navn:'Brug ilten',hjælp:'Nu kan cellen respirere. Saml ilt, åbn «Energi», og kør alle tre trin.',mål:1},
+ {slags:'saml',navn:'Tank op',hjælp:'Det koster energi at svømme så langt. Saml glukose. Pas på amøberne.',type:'glukose',mål:15},
+ {slags:'saml',navn:'Bliv til en koloni',hjælp:'Saml aminosyrer. For hver fjerde har cellen vokset nok til at dele sig igen.',type:'amino',mål:12},
+ {slags:'flugt',navn:'Kryds pytten',hjælp:'Nå den grønne zone i den anden ende, uden at amøberne fanger dig.',mål:1}]];
+const viden={
+ urcelle:['Urcellen','Man ved ikke præcist, hvordan de første celler så ud. Formentlig var de meget enkle: en membran omkring arvemateriale og nogle få kemiske reaktioner.'],
+ flagel:['Flagellen','Halen drejer rundt som en propel. Motoren drives af protoner, der strømmer ind gennem cellemembranen.'],
+ glukose:['Glukose og ATP','Cellen nedbryder glukose og gemmer noget af energien i ATP. ATP bruges, når cellen bevæger sig og bygger nye molekyler.'],
+ respiration:['Respiration','Med ilt kan én glukose give op til cirka 38 ATP hos bakterier. I praksis er udbyttet lavere. Bakterier har ingen mitokondrier, så elektrontransportkæden sidder i cellemembranen.'],
+ gæring:['Gæring','Uden ilt får cellen kun 2 ATP pr. glukose fra glykolysen. Gæringen gendanner NAD⁺, så glykolysen kan fortsætte.'],
+ amino:['Aminosyrer og proteiner','Ribosomerne sætter aminosyrer sammen til proteiner efter opskriften i DNA.'],
+ nukleotid:['DNA','DNA er bygget af nukleotider med baserne A, T, C og G. En bakterie har ingen cellekerne, og dens kromosom er typisk ringformet.'],
+ deling:['Todeling','Bakterien kopierer sit DNA og snører sig over på midten. Under gode forhold kan E. coli dele sig cirka hvert 20. minut.'],
+ amøbe:['Amøben','En amøbe er en eukaryot celle med cellekerne. Den strækker udløbere rundt om sit bytte og optager det. Det kaldes fagocytose.'],
+ varme:['Temperatur','Enzymer arbejder hurtigere, når det bliver varmere, indtil de tager skade. E. coli vokser bedst ved cirka 37 °C.'],
+ kulde:['Kulde','I koldt vand går de kemiske reaktioner langsomt. Cellen lever, men alt foregår i slowmotion. Derfor holder mad sig i køleskabet.'],
+ syre:['pH','E. coli trives omkring pH 7. I surt vand må cellen bruge energi på at pumpe H⁺ ud.'],
+ salt:['Salt og osmose','Når der er mere salt udenfor end inde i cellen, trækkes vand ud ved osmose, og cellen skrumper.'],
+ uv:['Lys og UV','UV-stråling skader DNA. Det koster energi at reparere skaderne.'],
+ antibiotika:['Antibiotika','Nogle skimmelsvampe laver penicillin, som hæmmer opbygningen af bakteriers cellevæg. Det virker dårligere på gramnegative bakterier som E. coli.'],
+ blad:['Nedbrydning','Døde blade er fyldt med organisk stof. Bakterier nedbryder det og frigiver næringsstofferne til nye organismer.'],
+ alge:['Alger og ilt','Alger laver fotosyntese i lys og afgiver ilt til vandet.'],
+ udvikling:['Udvikling af respiration','Glykolysen er meget gammel og findes i næsten alle celler. Respiration med ilt kom til senere, efter at fotosyntese havde fyldt atmosfæren med ilt.'],
+ toksin:['Toksiner','Mange bakterier udskiller giftige proteiner. Nogle laver huller i membranen på andre celler. Det koster både energi og byggesten at lave dem.']};
+let lager={glukose:2,ilt:6,amino:0,nukleotid:0,pyruvat:0,nadh:0,fadh:0},atp=100,harToksin=false,harResp=false,kendt=[],kø=[],nytTil=0;
+function lær(k){if(!kendt.includes(k)){kendt.push(k);kø.push(k);}}
+function visNyt(){
+  if(kører&&t>nytTil){const k=kø.shift(),n=$('nyt');n.hidden=!k;n.style.top=$('top').getBoundingClientRect().bottom+6+'px';
+    if(k){n.textContent='';const b=document.createElement('b');b.textContent='Ny viden: '+viden[k][0]+'. ';n.append(b,viden[k][1]);nytTil=t+480;}}
+}
+const zoner=[
+ {k:'varme',navn:'Varmt vand',x:750,y:-650,r:430,c:'255,130,70',T:37,fart:1.25},
+ {k:'kulde',navn:'Koldt vand',x:-850,y:-1350,r:400,c:'130,190,255',T:5,fart:.6},
+ {k:'syre',navn:'Surt vand',x:-900,y:550,r:420,c:'200,230,60',pH:4.5,fart:.8,dræn:.012},
+ {k:'salt',navn:'Saltvand',x:900,y:950,r:420,c:'240,240,240',salt:'højt',fart:.7,skrump:.75},
+ {k:'uv',navn:'Stærkt sollys',x:-50,y:1150,r:380,c:'255,230,90',lys:'UV-stråling',dræn:.015},
+ {k:'antibiotika',navn:'Skimmelsvamp med antibiotikum',x:50,y:-1200,r:330,c:'255,80,110',dræn:.025},
+ {k:'blad',navn:'Rådnende blad',x:-1500,y:-350,r:360,c:'170,140,80',mad:['glukose','amino']},
+ {k:'alge',navn:'Alger i lys',x:1500,y:100,r:400,c:'70,220,110',lys:'godt',mad:['ilt']}];
+let her=[],besøgt=[],evo=[];
+const gener=[
+ ['væg','Cellevæg',4,2,'Holder på formen, så saltvand ikke får cellen til at skrumpe.'],
+ ['pili','Pili',5,3,'Små tråde på overfladen. Du kan fange føde på længere afstand.'],
+ ['flagel2','Ekstra flagel',5,3,'Du svømmer hurtigere.'],
+ ['pumpe','Protonpumper',4,3,'Pumper H⁺ ud, så surt vand ikke længere generer.'],
+ ['reparation','DNA-reparation',4,4,'Enzymer retter skader fra UV-lys.'],
+ ['resistens','Antibiotikaresistens',5,5,'Et enzym, β-laktamase, nedbryder penicillin.']];
+const beskyt={salt:'væg',syre:'pumpe',uv:'reparation',antibiotika:'resistens'};
+const ramt=z=>!evo.includes(beskyt[z.k]);
+function visEvo(){$('evolager').textContent=`Du har ${lager.amino} aminosyrer og ${lager.nukleotid} nukleotider.`;const l=$('evoliste');l.textContent='';
+  for(const [k,navn,a,n,tekst] of gener){const d=document.createElement('div');d.className='trin';const h=document.createElement('h2'),q=document.createElement('p'),b=document.createElement('button');
+    h.textContent=navn;q.textContent=tekst;const har=evo.includes(k);b.id='gen_'+k;b.textContent=har?'✓ Udviklet':`Udvikl (${a} aminosyrer, ${n} nukleotider)`;b.disabled=har||lager.amino<a||lager.nukleotid<n;
+    b.onclick=()=>{lager.amino-=a;lager.nukleotid-=n;evo.push(k);visEvo();};d.append(h,q,b);l.append(d);}}
+const harFlagel=()=>bane===1||m>=baner[0].findIndex(q=>q.slags==='flugt');
+const harIlt=()=>bane===1&&m>=missioner.findIndex(q=>q.navn==='Udvikl respiration');
+const aktive=()=>zoner.filter(z=>z.k!=='alge'||harIlt());
+const målere=[['atp','ATP','#ffa24a',100,1],['glukose','Glukose','#ffd75e',9,0],['amino','Aminosyre','#66b8ff',20,0],['nukleotid','Nukleotid','#ff8ac2',20,0],['ilt','Ilt (O₂)','#e8fbff',36,1]];
+for(const [k,navn,c] of målere){const d=document.createElement('div');d.id='m_'+k;d.innerHTML=`<i><b style="background:${c}"></b></i><span></span>${navn}`;$('baro').append(d);}
+function visBaro(){for(const [k,,,max,kunPyt] of målere){const d=$('m_'+k),v=k==='atp'?Math.floor(atp):lager[k];d.hidden=!!kunPyt&&!bane;
+  d.querySelector('b').style.height=Math.min(100,100*v/max)+'%';d.querySelector('span').textContent=v;}}
+let bane=0,R=900,Rvis=900,zoom=1,missioner=baner[0],søstre,amøber,steder;
+let W,H,cam={x:0,y:0},p,mad,ring,m,antal,t=0,kører=false,styr={x:0,y:0},finger=null,taster={};
+const afst=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const tilf=r=>{const v=Math.random()*TAU,d=Math.sqrt(Math.random())*r;return {x:Math.cos(v)*d,y:Math.sin(v)*d};};
+function nytMad(type,nær,hjem){const q=hjem?(()=>{const z=zoner.find(z=>z.k===hjem),o=tilf(z.r*.85);return {x:z.x+o.x,y:z.y+o.y};})():nær?{x:p.x+(Math.random()-.5)*420,y:p.y+(Math.random()-.5)*560}:tilf(R-40);
+  const d=Math.hypot(q.x,q.y);if(d>R-40){q.x*=(R-40)/d;q.y*=(R-40)/d;}
+  if(afst(q,p)<80)return nytMad(type,nær,hjem);mad.push({...q,type,hjem,f:Math.random()*TAU});}
+function fyldMad(n){for(const k in farver)if(k!=='ilt')for(let i=0;i<n;i++)nytMad(k);}
+function nyAmøbe(x,y,r){amøber.push({x,y,r,v:Math.random()*TAU});}
+function harLært(l){l.forEach(k=>{if(!kendt.includes(k))kendt.push(k);});}
+function nyt(b=0){
+  bane=b;missioner=baner[b];atp=b?20:100;evo=[];lager={glukose:b?2:0,ilt:0,amino:0,nukleotid:0,pyruvat:0,nadh:0,fadh:0};harToksin=false;harResp=false;kø=[];nytTil=0;her=[];besøgt=[];$('nyt').hidden=true;if(b)harLært(['urcelle','flagel']);else{kendt=[];lær('urcelle');}m=0;antal=0;søstre=[];amøber=[];steder=[];mad=[];
+  if(b===0){R=Rvis=900;zoom=1;p={x:0,y:0,vx:0,vy:0,a:-1.57,str:1};cam={x:0,y:0};ring={x:0,y:190};fyldMad(24);}
+  else{R=2600;p={x:0,y:0,vx:0,vy:0,a:-1.57,str:1};cam={x:0,y:0};søstre=[{x:0,y:55}];ring={x:0,y:-2250};
+    steder=[{x:-1500,y:-600},{x:1600,y:200},{x:-200,y:1700}];fyldMad(220);
+    for(const [x,y] of [[-800,-300],[900,100],[-100,950],[1300,-1200],[-1300,900],[100,-1400]])nyAmøbe(x,y,62);
+    for(const z of zoner)for(const k of (z.k==='alge'?[]:z.mad||[]))for(let i=0;i<14;i++)nytMad(k,false,z.k);}
+  visMission();}
+function visMission(){const q=missioner[m];$('mission').textContent=`Bane ${bane+1} · Mission ${m+1} af ${missioner.length}: ${q.navn}`;$('hjælp').textContent=q.hjælp;
+  $('fyld').style.width=100*antal/q.mål+'%';$('del').hidden=q.slags!=='del';
+  if(q.type)for(let i=0;i<q.mål;i++)nytMad(q.type,i<5);
+  if(q.slags==='resp')for(const k of ['ilt','ilt','glukose'])nytMad(k,true);
+  if(q.slags==='glyk')for(let i=0;i<4;i++)nytMad('glukose',true);}
+function næste(){
+  const brug={'Byg et toksin':['amino',4],'Udvikl respiration':['nukleotid',6]}[missioner[m].navn];
+  if(brug)lager[brug[0]]=Math.max(0,lager[brug[0]]-brug[1]);
+  if(bane===1&&missioner[m].navn==='Udvikl respiration'){harResp=true;lær('udvikling');}
+  if(missioner[m+1]?.slags==='miljø')besøgt=[];
+  if(bane===1&&missioner[m].navn==='Byg et toksin'){harToksin=true;lær('toksin');}
+  m++;antal=0;
+  if(bane===0&&missioner[m].slags==='flugt'){nyAmøbe(p.x,p.y+420,62);const v=Math.atan2(-p.y,-p.x||1);ring={x:Math.cos(v)*600,y:Math.sin(v)*600};}
+  if(missioner[m].slags==='flugt'&&bane===0)lær('amøbe');
+  if(bane===1&&missioner[m].navn==='Udvikl respiration'){lær('alge');
+    for(let i=0;i<70;i++)nytMad('ilt');for(let i=0;i<14;i++)nytMad('ilt',false,'alge');for(let i=0;i<3;i++)nytMad('ilt',true);}
+  visMission();}
+function brugToksin(){
+  if(!kører||!harToksin||atp<8||!lager.amino)return;
+  atp-=8;lager.amino--;sky={x:p.x,y:p.y,t:0};
+  for(const a of amøber)if(afst(a,p)<a.r+190){const u=Math.atan2(a.y-p.y,a.x-p.x);a.x+=Math.cos(u)*90;a.y+=Math.sin(u)*90;a.lam=300;}
+}
+let sky=null;
+function visResp(tekst){const l=lager;
+  $('lager').textContent=`ATP: ${Math.floor(atp)} af 100 · Glukose: ${l.glukose} · O₂: ${l.ilt} · Pyruvat: ${l.pyruvat} · NADH: ${l.nadh} · FADH₂: ${l.fadh}`;
+  if(tekst!==undefined)$('svar').textContent=tekst;
+  const fri=!l.pyruvat&&!l.nadh&&!l.fadh;
+  $('r1').disabled=!(fri&&l.glukose);$('r2').disabled=!(harResp&&l.pyruvat);$('r5').disabled=!(fri&&l.glukose);
+  $('r2').textContent=harResp?'Kør cyklussen':'🔒 Ikke udviklet endnu';$('r3').textContent=harResp?'Brug ilten':'🔒 Ikke udviklet endnu';
+  $('r3').disabled=!(harResp&&(l.nadh||l.fadh)&&l.ilt>=(l.nadh+l.fadh)/2);$('r4').disabled=!(l.pyruvat&&l.nadh>=2);
+}
+const giv=n=>{atp=Math.min(100,atp+n);};
+function råd(){const l=lager;
+  if(l.pyruvat)return harResp?'Vælg nu: citronsyrecyklussen (med ilt) eller gæring (uden).':'Gær, så NAD⁺ bliver gendannet.';
+  if(harResp&&(l.nadh||l.fadh))return l.ilt>=(l.nadh+l.fadh)/2?'Aflever elektronerne i elektrontransportkæden.':'Du mangler ilt. Saml iltbobler ude i vandet.';
+  return l.glukose?(harIlt()?'Start med glykolysen.':'Der er ingen ilt endnu. Start med glykolysen.'):'Du har ingen glukose. Saml gule kugler ude i vandet.';}
+const trin={
+ r1(){lager.glukose--;lager.pyruvat=2;lager.nadh=2;giv(2);visResp('+2 ATP. '+råd());},
+ r2(){lager.pyruvat=0;lager.nadh+=8;lager.fadh=2;giv(2);visResp('+2 ATP, og CO₂ siver ud. '+råd());},
+ r3(){const n=3*lager.nadh+2*lager.fadh,hel=lager.fadh>0;lager.ilt-=(lager.nadh+lager.fadh)/2;lager.nadh=lager.fadh=0;giv(n);
+   if(!lager.pyruvat&&hel){lær('respiration');if(missioner[m]?.slags==='resp'){tæl();næste();}}
+   visResp(`+${n} ATP, og der dannes vand. `+råd());},
+ r4(){lager.pyruvat=0;lager.nadh-=2;lær('gæring');if(missioner[m]?.slags==='glyk'){tæl();næste();}visResp('Ingen ekstra ATP, men NAD⁺ er gendannet. '+råd());},
+ r5(){const n=lager.glukose;while(lager.glukose){trin.r1();trin.r4();}visResp(`${n} glukose gav ${2*n} ATP. `+råd());}};
+
+function tæl(){antal++;$('fyld').style.width=100*antal/missioner[m].mål+'%';}
+function boks(titel,tekst,knap){kører=false;finger=null;taster={};$('titel').textContent=titel;$('tekst').textContent=tekst;$('start').textContent=knap;$('boks').hidden=false;}
+function skridt(){
+  t++;
+  let x=styr.x,y=styr.y;
+  if(finger===null){x=!!taster.ArrowRight-!!taster.ArrowLeft;y=!!taster.ArrowDown-!!taster.ArrowUp;}
+  const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}
+  const kraft=bane&&atp<=0?.12:harFlagel()?.22:.15;her=bane?aktive().filter(z=>afst(z,p)<z.r):[];
+  const f=her.filter(ramt).reduce((a,z)=>a*(z.fart||1),1)*(evo.includes('flagel2')?1.25:1);p.vx=p.vx*.93+x*kraft*f;p.vy=p.vy*.93+y*kraft*f;
+  for(const z of her){if(z.dræn&&ramt(z))atp=Math.max(0,atp-z.dræn);lær(z.k);
+    if(!besøgt.includes(z.k)){besøgt.push(z.k);if(missioner[m].slags==='miljø')tæl();}}
+  if(missioner[m].slags==='miljø'&&antal>=4){næste();return;}
+  if(bane)atp=Math.max(0,atp-.001-.003*Math.min(1,l));
+  if(sky&&++sky.t>50)sky=null;
+  if(harFlagel()&&Math.hypot(p.vx,p.vy)>1.5)lær('flagel');p.x+=p.vx;p.y+=p.vy;
+  if(Math.hypot(p.vx,p.vy)>.3)p.a=Math.atan2(p.vy,p.vx);
+  const d=Math.hypot(p.x,p.y);if(d>R-25){p.x*=(R-25)/d;p.y*=(R-25)/d;}
+  const q=missioner[m];
+  søstre.forEach((s,i)=>{const f=i?søstre[i-1]:p,dx=s.x-f.x,dy=s.y-f.y,a=Math.hypot(dx,dy)||1;
+    s.x+=(f.x+dx/a*55-s.x)*.08;s.y+=(f.y+dy/a*55-s.y)*.08;});
+  for(let i=mad.length-1;i>=0;i--){const f=mad[i];
+    f.x+=Math.cos(t/90+f.f)*.15;f.y+=Math.sin(t/70+f.f)*.15;
+    if(afst(f,p)<26*p.str*(evo.includes('pili')?1.8:1)){mad.splice(i,1);nytMad(f.type,false,f.hjem);lær(f.type);
+      if(f.type==='glukose')lager.glukose=Math.min(9,lager.glukose+1);
+      if(f.type==='amino'||f.type==='nukleotid')lager[f.type]=Math.min(20,lager[f.type]+1);
+      if(f.type==='ilt')lager.ilt=Math.min(36,lager.ilt+6);
+      if(q.type===f.type){tæl();
+        if(f.type==='amino'){p.str+=.05;if(bane===1&&q.navn==='Bliv til en koloni'&&antal%4===0){lær('deling');søstre.push({x:p.x,y:p.y+30});lager.amino=Math.max(0,lager.amino-4);p.str=1;}}
+        if(antal>=q.mål){næste();return;}}}}
+  if(q.slags==='ring'&&afst(p,ring)<50)næste();
+  if(q.slags==='steder'){const i=steder.findIndex(s=>afst(s,p)<80);
+    if(i>=0){steder.splice(i,1);tæl();if(antal>=q.mål)næste();}}
+  for(const a of amøber){
+    const dx=p.x-a.x,dy=p.y-a.y,l=Math.hypot(dx,dy)||1;
+    if(l<270)lær('amøbe');
+    if(a.lam>0){a.lam--;continue;}
+    if(bane===0){a.x+=dx/l*2.1;a.y+=dy/l*2.1;}
+    else if(l<270){a.x+=dx/l*2.3;a.y+=dy/l*2.3;}
+    else{a.v+=(Math.random()-.5)*.1;if(Math.hypot(a.x,a.y)>R-150)a.v=Math.atan2(-a.y,-a.x);a.x+=Math.cos(a.v)*.8;a.y+=Math.sin(a.v)*.8;}
+    if(l<a.r+6){const u=Math.atan2(dy,dx)+Math.PI;a.x=p.x+Math.cos(u)*600;a.y=p.y+Math.sin(u)*600;p.vx=p.vy=0;
+      return boks('Ædt!','Amøben omsluttede dig. Det hedder fagocytose. Missionen fortsætter, hvor du var.','Prøv igen');}}
+  if(q.slags==='flugt'&&afst(p,ring)<80){
+    if(bane===0)boks('Dråben brister','I slap væk! Men vandet løber ud i en hel pyt, og den er meget større.','Videre');
+    else boks('I klarede det!','Din koloni har krydset vandpytten. Flere verdener kommer senere.','Spil igen');
+    m=9;}
+}
+function prik(x,y,r,c,glød){g.shadowColor=c;g.shadowBlur=glød;g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.shadowBlur=0;}
+function urcelle(){
+  g.shadowColor='#5fe0a8';g.shadowBlur=16;g.fillStyle='rgba(70,200,150,.45)';g.strokeStyle='#c8ffe6';g.lineWidth=2.5;g.beginPath();
+  for(let i=0;i<=32;i++){const v=i/32*TAU,r=22+Math.sin(v*3+t/20)*1.6+Math.sin(v*2-t/27)*1.3;g.lineTo(Math.cos(v)*r,Math.sin(v)*r);}
+  g.fill();g.stroke();g.shadowBlur=0;
+  g.strokeStyle='#ffb3d6';g.lineWidth=2;g.beginPath();for(let i=0;i<=20;i++)g.lineTo(-10+i,Math.sin(i*.6+t/30)*4);g.stroke();
+}
+function bakterie(x,y,a,s){
+  g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);
+  if(!harFlagel()){urcelle();g.restore();return;}
+  if(evo.includes('pili')){g.strokeStyle='rgba(200,255,230,.7)';g.lineWidth=1.5;g.beginPath();
+    for(let i=0;i<14;i++){const v=i/14*TAU,x=Math.cos(v)*26,y=Math.sin(v)*16;g.moveTo(x,y);g.lineTo(x*1.45+Math.sin(t/12+i)*2,y*1.6);}g.stroke();}
+  if(evo.includes('flagel2')){g.strokeStyle='#8fe9c2';g.lineWidth=2;g.beginPath();g.moveTo(-24,9);
+    for(let i=1;i<=26;i++)g.lineTo(-24-i*1.3,9+i*.45+Math.sin(i*.45-t*.35+2)*i*.2);g.stroke();}
+  if(evo.includes('væg')){g.strokeStyle='#4fd3a0';g.lineWidth=4;g.beginPath();g.roundRect(-32,-21,64,42,21);g.stroke();}
+  g.strokeStyle='#8fe9c2';g.lineWidth=2.5;g.beginPath();g.moveTo(-26,0);
+  for(let i=1;i<=30;i++)g.lineTo(-26-i*1.4,Math.sin(i*.45-t*.35)*i*.28);g.stroke();
+  g.shadowColor='#5fe0a8';g.shadowBlur=22;g.fillStyle='rgba(70,200,150,.75)';g.strokeStyle='#c8ffe6';
+  g.beginPath();g.roundRect(-27,-16+Math.sin(t/11),54,32-Math.sin(t/11)*2,16);g.fill();g.stroke();g.shadowBlur=0;
+  g.strokeStyle='#ffb3d6';g.lineWidth=2;g.beginPath();
+  for(let i=0;i<=40;i++){const v=i/40*TAU,r=6+Math.sin(v*5+t/40)*2;g.lineTo(-4+Math.cos(v)*r*1.4,Math.sin(v)*r);}g.stroke();
+  for(const [i,j] of [[13,-7],[16,6],[-17,6],[-15,-8],[6,9]])prik(i,j,1.6,'#eafff5',0);
+  if(evo.includes('pumpe'))for(const [i,j] of [[-9,-16],[9,-16],[0,16]])prik(i,j,3.5,'#66b8ff',6);
+  if(evo.includes('resistens'))for(const [i,j] of [[20,-8],[-21,-3],[14,11]])prik(i,j,2.8,'#ff6f8d',6);
+  if(evo.includes('reparation'))prik(-4,0,2.5,'#ffd75e',8);
+  g.restore();
+}
+function tegn(){
+  const d=Math.min(devicePixelRatio||1,2);
+  if(cv.width!==Math.round(innerWidth*d)||cv.height!==Math.round(innerHeight*d)){cv.width=innerWidth*d;cv.height=innerHeight*d;}
+  W=innerWidth;H=innerHeight;g.setTransform(d,0,0,d,0,0);
+  g.fillStyle='#04131c';g.fillRect(0,0,W,H);
+  cam.x+=(p.x-cam.x)*.1;cam.y+=(p.y-cam.y)*.1;zoom+=((bane?.72:1)-zoom)*.015;Rvis+=(R-Rvis)*.02;
+  g.translate(W/2,H/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);
+  const bg=g.createRadialGradient(0,0,0,0,0,Rvis);bg.addColorStop(0,'#0f4257');bg.addColorStop(1,'#09293a');
+  g.fillStyle=bg;g.beginPath();g.arc(0,0,Rvis,0,TAU);g.fill();g.strokeStyle='#4fb6d6';g.lineWidth=5;g.stroke();
+  for(let i=0;i<(bane?260:70);i++){const x=Math.sin(i*91.7)*Rvis*.8+cam.x*.35,y=Math.cos(i*47.3)*Rvis*.8+cam.y*.35;prik(x,y,3+i%9,'rgba(150,220,235,.07)',0);}
+  const slags=missioner[m]?.slags;
+  if(bane)for(const z of aktive()){const gr=g.createRadialGradient(z.x,z.y,z.r*.2,z.x,z.y,z.r);gr.addColorStop(0,`rgba(${z.c},.24)`);gr.addColorStop(1,`rgba(${z.c},.09)`);
+    g.fillStyle=gr;g.beginPath();g.arc(z.x,z.y,z.r,0,TAU);g.fill();g.fillStyle=`rgba(${z.c},.9)`;g.font='700 34px system-ui';g.textAlign='center';g.fillText(z.navn,z.x,z.y-z.r+55);
+    if(z.k==='blad'){g.fillStyle='rgba(150,115,60,.45)';g.beginPath();g.ellipse(z.x,z.y,220,100,.6,0,TAU);g.fill();}
+    if(z.k==='alge'||z.k==='antibiotika')for(let i=0;i<9;i++)prik(z.x+Math.cos(i*2.4)*i*17,z.y+Math.sin(i*2.4)*i*17,z.k==='alge'?22:16,`rgba(${z.c},.45)`,12);}
+  if(slags==='ring'||slags==='flugt'){const c=slags==='flugt'?'#7df0b0':'#ffffff',r=(slags==='flugt'?80:40)+Math.sin(t/15)*5;g.strokeStyle=c;g.lineWidth=4;g.beginPath();g.arc(ring.x,ring.y,r,0,TAU);g.stroke();prik(ring.x,ring.y,8,c,30);}
+  if(slags==='steder')for(const s of steder){g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(s.x,s.y,70+Math.sin(t/15)*8,0,TAU);g.stroke();prik(s.x,s.y,14,'#bff4ff',40);}
+  const mål=missioner[m]?.type;
+  for(const f of mad){const stor=f.type===mål;g.globalAlpha=mål&&!stor?.35:1;prik(f.x,f.y,stor?8+Math.sin(t/10+f.f):6,farver[f.type],stor?20:8);g.globalAlpha=1;}
+  for(const s of søstre)bakterie(s.x,s.y,Math.atan2(p.y-s.y,p.x-s.x),.8);
+  if(sky){g.fillStyle=`rgba(255,154,92,${.45*(1-sky.t/50)})`;g.beginPath();g.arc(sky.x,sky.y,30+sky.t*4.5,0,TAU);g.fill();}
+  bakterie(p.x,p.y,p.a,p.str*her.filter(ramt).reduce((a,z)=>a*(z.skrump||1),1));
+  for(const a of amøber){g.shadowColor='#d28cff';g.shadowBlur=30;g.fillStyle=a.lam>0?'rgba(150,170,110,.65)':'rgba(170,100,220,.7)';g.beginPath();
+    for(let i=0;i<=36;i++){const v=i/36*TAU,r=a.r+Math.sin(v*3+t/18+a.v)*14+Math.sin(v*5-t/25)*8;g.lineTo(a.x+Math.cos(v)*r,a.y+Math.sin(v)*r);}
+    g.fill();g.shadowBlur=0;prik(a.x+8,a.y-6,17,'#5b2b86',0);}
+  g.setTransform(d,0,0,d,0,0);
+  // pil mod målet, når det er uden for skærmen
+  const nærmest=l=>[...l].sort((a,b)=>afst(a,p)-afst(b,p))[0];
+  const k=slags==='ring'||slags==='flugt'?ring:slags==='steder'?nærmest(steder):slags==='miljø'?nærmest(aktive().filter(z=>!besøgt.includes(z.k))):mål?nærmest(mad.filter(f=>f.type===mål)):null;
+  if(k&&(Math.abs(k.x-cam.x)*zoom>W/2-20||Math.abs(k.y-cam.y)*zoom>H/2-20)){const v=Math.atan2(k.y-p.y,k.x-p.x);
+    g.save();g.translate(W/2+Math.cos(v)*90,H/2+Math.sin(v)*90);g.rotate(v);g.fillStyle='#fff';g.beginPath();g.moveTo(14,0);g.lineTo(-7,9);g.lineTo(-7,-9);g.fill();g.restore();}
+  if(finger!==null){g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=2;g.beginPath();g.arc(ox,oy,55,0,TAU);g.stroke();prik(ox+styr.x*55,oy+styr.y*55,20,'rgba(255,255,255,.45)',0);}
+  visNyt();const iSpil=!$('top').hidden&&kører;
+  const v=k=>her.find(z=>z[k]!==undefined)?.[k];
+  $('miljo').hidden=!bane;$('miljo').textContent=`Her: ${v('T')??18} °C · pH ${String(v('pH')??'7,0').replace('.',',')} · ilt ${harIlt()?'ja':'ingen'} · salt ${v('salt')??'lavt'} · lys ${v('lys')??'svagt'}`;
+  visBaro();
+  $('toksin').hidden=!(harToksin&&iSpil);$('toksin').disabled=atp<8||!lager.amino;
+  $('logknap').hidden=!iSpil;$('evoknap').hidden=!(bane&&iSpil);$('respknap').hidden=!(bane&&iSpil);
+  const kc=$('kortet');kc.hidden=!bane||$('top').hidden;
+  if(!kc.hidden){const k2=kc.getContext('2d'),sk=104/R,pkt=(o,c,r)=>{k2.fillStyle=c;k2.beginPath();k2.arc(110+o.x*sk,110+o.y*sk,r,0,TAU);k2.fill();};
+    k2.clearRect(0,0,220,220);pkt({x:0,y:0},'rgba(6,30,44,.85)',108);
+    aktive().forEach(z=>pkt(z,`rgba(${z.c},.5)`,z.r*sk));steder.forEach(s=>pkt(s,'#fff',7));amøber.forEach(a=>pkt(a,'#d28cff',6));if(slags==='flugt')pkt(ring,'#7df0b0',9);pkt(p,'#c8ffe6',6);}
+}
+let ox=0,oy=0;
+cv.addEventListener('pointerdown',e=>{if(!kører||finger!==null)return;finger=e.pointerId;ox=e.clientX;oy=e.clientY;styr={x:0,y:0};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==finger)return;let x=(e.clientX-ox)/55,y=(e.clientY-oy)/55;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}styr={x,y};});
+for(const n of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(e.pointerId===finger){finger=null;styr={x:0,y:0};}});
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){taster[e.key]=true;e.preventDefault();}});
+addEventListener('keyup',e=>{delete taster[e.key];});
+addEventListener('blur',()=>{taster={};});
+function åbnResp(){kører=false;finger=null;taster={};styr={x:0,y:0};$('resp').hidden=false;$('nyt').hidden=true;visResp(råd());}
+$('respknap').addEventListener('click',åbnResp);
+$('lukResp').addEventListener('click',()=>{$('resp').hidden=true;kører=true;});
+for(const k in trin)$(k).addEventListener('click',trin[k]);
+$('evoknap').addEventListener('click',()=>{kører=false;finger=null;taster={};styr={x:0,y:0};$('nyt').hidden=true;visEvo();$('evo').hidden=false;});
+$('lukEvo').addEventListener('click',()=>{$('evo').hidden=true;kører=true;});
+$('toksin').addEventListener('click',brugToksin);
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)brugToksin();}});
+$('logknap').addEventListener('click',()=>{kører=false;finger=null;taster={};styr={x:0,y:0};const o=$('opslag');o.textContent='';
+  for(const k of Object.keys(viden)){const h=document.createElement('h2'),q=document.createElement('p'),har=kendt.includes(k);
+    h.textContent=har?viden[k][0]:'???';q.textContent=har?viden[k][1]:'Ikke opdaget endnu.';o.append(h,q);}
+  $('log').hidden=false;});
+$('lukLog').addEventListener('click',()=>{$('log').hidden=true;kører=true;});
+$('del').addEventListener('click',()=>{if(missioner[m].slags!=='del')return;lær('deling');søstre=[{x:p.x,y:p.y}];lager.amino=Math.max(0,lager.amino-6);lager.nukleotid=0;p.str=1;næste();});
+function dykNed(){$('boks').hidden=true;$('top').hidden=false;$('spring').hidden=true;kører=true;}
+$('start').addEventListener('click',()=>{const s=$('start').textContent;
+  if(s==='Videre'){ // verden vokser: behold udsynet og lad kanten glide udad
+    nyt(1);Rvis=900;zoom=1;}
+  else if(s!=='Prøv igen'&&s!=='Fortsæt')nyt(0);
+  dykNed();});
+$('spring').addEventListener('click',()=>{nyt(1);dykNed();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&kører&&$('resp').hidden&&$('evo').hidden)boks('Pause','Dråben venter.','Fortsæt');});
+let sidst,rest=0;
+function løkke(n){rest+=Math.min(100,n-(sidst??n));sidst=n;while(rest>=1000/60){if(kører)skridt();else t++;rest-=1000/60;}tegn();requestAnimationFrame(løkke);}
+function boot(d){nyt();if(d&&d.p){bane=d.bane||0;missioner=baner[bane];R=Rvis=bane?2600:900;({p,m,antal,ring,mad}=d);søstre=d.søstre||(d.søster?[d.søster]:[]);amøber=d.amøber||(d.amøbe?[{...d.amøbe,r:62,v:0}]:[]);steder=d.steder||[];atp=d.atp??100;lager={...lager,...d.lager};harToksin=!!d.harToksin;harResp=!!d.harResp;kendt=d.kendt||[];besøgt=d.besøgt||[];evo=d.evo||[];visMission();$('top').hidden=false;$('spring').hidden=true;boks('Pause','Dråben venter.','Fortsæt');}requestAnimationFrame(løkke);}
+window.claude?.hot?.snapshot(()=>(m<9&&!$('top').hidden?{bane,p,m,antal,søstre,amøber,steder,ring,mad,atp,harToksin,kendt,lager,besøgt,harResp,evo}:{}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+</script>
+</body>
+</html>
