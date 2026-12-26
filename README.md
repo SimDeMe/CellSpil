@@ -1,6 +1,6 @@
 # Urcellen (nyt cellespil, 2D)
 
-Et nyt spil bygget fra bunden. Det gamle spil i roden er ikke ændret.
+Et nyt spil bygget fra bunden. Det gamle spil ligger på grenen `old`.
 Én selvstændig HTML-fil uden build og uden biblioteker: åbn `index.html`.
 
 ## Indhold
